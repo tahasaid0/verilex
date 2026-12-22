@@ -1,0 +1,1 @@
+{"version":"0.0.1","configurations":[{"name":"verilex","runtimeExecutable":"/Applications/XAMPP/xamppfiles/bin/php","runtimeArgs":["-S","127.0.0.1:8080","router.php"],"port":8080}]}
