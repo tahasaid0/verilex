@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
-require __DIR__.'/../app/DocumentImport.php';$checks=0;$paths=[];
+require __DIR__.'/../app/DocumentImport.php';
+require __DIR__.'/../app/UrlImport.php';
+$checks=0;$paths=[];
 function check(bool $ok,string $label): void {global $checks;if(!$ok)throw new RuntimeException($label);$checks++;echo 'PASS: '.$label.PHP_EOL;}
 function fileFixture(string $data): string {global $paths;$path=tempnam(sys_get_temp_dir(),'verilex-import-');file_put_contents($path,$data);$paths[]=$path;return $path;}
 function docx(string $xml,array $extra=[]): string {$path=fileFixture('');$z=new ZipArchive();$z->open($path,ZipArchive::OVERWRITE);$z->addFromString('[Content_Types].xml','<Types/>');$z->addFromString('word/document.xml',$xml);foreach($extra as $name=>$data)$z->addFromString($name,$data);$z->close();return $path;}
@@ -12,7 +14,7 @@ try {
  check(DocumentImport::read(fileFixture("\xFF\xFE".mb_convert_encoding($text,'UTF-16LE','UTF-8')),'örnek.txt')['content']===$text,'UTF-16 metin okunur');
  denied(fn()=>DocumentImport::read(fileFixture("hello\0world"),'binary.txt'),'İkili metin reddedilir');
  denied(fn()=>DocumentImport::read(fileFixture("\xff\xfe\xff"),'binary.txt'),'Geçersiz kodlama reddedilir');
- denied(fn()=>DocumentImport::read(fileFixture(str_repeat('a',50001)),'uzun.txt'),'50.000 karakter sınırı uygulanır');
+ denied(fn()=>DocumentImport::read(fileFixture(str_repeat('a',100001)),'uzun.txt'),'100.000 karakter sınırı uygulanır');
  denied(fn()=>DocumentImport::read(fileFixture(str_repeat('a',DocumentImport::MAX_FILE+1)),'buyuk.txt'),'5 MB sınırı uygulanır');
  denied(fn()=>DocumentImport::read(fileFixture('<script>alert(1)</script>'),'bad.html'),'Desteklenmeyen uzantı reddedilir');
  $xml='<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>'.htmlspecialchars($text,ENT_XML1).'</w:t><w:tab/><w:t>İletişim</w:t><w:br/><w:t>Yeni satır</w:t></w:r></w:p><w:p><w:r><w:t>İkinci paragraf</w:t></w:r></w:p></w:body></w:document>';
@@ -27,5 +29,16 @@ try {
  denied(fn()=>DocumentImport::read(docx(str_repeat('x',2097153)),'bomb.docx'),'Aşırı büyük XML açılmadan reddedilir');
  denied(fn()=>DocumentImport::read(docx('<broken>'),'broken.docx'),'Bozuk XML kullanıcı hatası olarak döner');
  denied(fn()=>DocumentImport::read(fileFixture('not a zip'),'fake.docx'),'Sahte Word dosyası reddedilir');
+ denied(fn()=>UrlImport::validateUrl('http://127.0.0.1/admin',false),'Loopback IP adresi engellenir');
+ denied(fn()=>UrlImport::validateUrl('http://localhost:8080',false),'Localhost adresi engellenir');
+ denied(fn()=>UrlImport::validateUrl('http://192.168.1.1/test',false),'Özel ağ IP adresi engellenir');
+ denied(fn()=>UrlImport::validateUrl('file:///etc/passwd',false),'HTTP dışı protokol reddedilir');
+ check(UrlImport::validateUrl('ornek.com/kvkk',false)==='https://ornek.com/kvkk','Şemasız web adresine https eklenir');
+ $kvkkHtml='<html><head><title>Örnek Aydınlatma Metni</title></head><body><nav>Ana Sayfa | İletişim</nav><main><h1>KVKK Aydınlatma Metni</h1><p>6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında veri sorumlusu sıfatıyla kişisel verilerinizi işliyoruz. İlgili kişi olarak haklarınızı kullanabilirsiniz.</p></main><footer>Telif Hakkı</footer></body></html>';
+ $parsed=UrlImport::fromHtml($kvkkHtml,'https://ornek.com/kvkk',false);
+ check($parsed['title']==='Örnek Aydınlatma Metni' && str_contains($parsed['content'],'6698 sayılı') && !str_contains($parsed['content'],'Telif Hakkı'),'HTML sayfadan menü ve altbilgi temizlenerek KVKK metni çıkarılır');
+ $homeHtml='<html><body><p>Şirketimize hoş geldiniz. Ürünlerimizi inceleyebilirsiniz.</p><footer><a href="/kurumsal/kvkk-aydinlatma-metni">KVKK Aydınlatma Metni</a></footer></body></html>';
+ $homeParsed=UrlImport::fromHtml($homeHtml,'https://ornek.com/',false);
+ check(($homeParsed['discovered_url']??'')==='https://ornek.com/kurumsal/kvkk-aydinlatma-metni','Ana sayfadan KVKK aydınlatma bağlantısı otomatik bulunur');
  echo "\n$checks belge okuma kontrolü başarılı.\n";
 } finally {foreach($paths as $path)@unlink($path);}

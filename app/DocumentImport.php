@@ -3,7 +3,7 @@ declare(strict_types=1);
 final class DocumentImport
 {
     public const MAX_FILE = 5242880;
-    public const MAX_TEXT = 50000;
+    public const MAX_TEXT = 100000;
     public static function read(string $path,string $filename): array {
         if(!is_file($path) || filesize($path)>self::MAX_FILE) throw new DomainException('Dosya en fazla 5 MB olabilir.');
         $extension=strtolower(pathinfo($filename,PATHINFO_EXTENSION));
@@ -45,7 +45,7 @@ final class DocumentImport
             foreach($xpath->query('//w:body//w:p[not(ancestor::w:txbxContent)]') as $paragraph) {
                 foreach($xpath->query('.//w:t[not(ancestor::w:txbxContent)]|.//w:tab[not(ancestor::w:txbxContent)]|.//w:br[not(ancestor::w:txbxContent)]|.//w:cr[not(ancestor::w:txbxContent)]',$paragraph) as $node) {
                     $text.=$node->localName==='t'?$node->textContent:($node->localName==='tab'?"\t":"\n");
-                    if(mb_strlen($text)>self::MAX_TEXT) throw new DomainException('Çıkarılan metin 50.000 karakteri aşıyor. Belgeyi bölerek yükleyin.');
+                    if(mb_strlen($text)>self::MAX_TEXT) throw new DomainException('Çıkarılan metin 100.000 karakteri aşıyor. Belgeyi bölerek yükleyin.');
                 }
                 $text.="\n";
             }
@@ -57,7 +57,7 @@ final class DocumentImport
     private static function result(string $text,string $name,array $warnings): array {
         $text=trim(str_replace(["\r\n","\r"],"\n",$text));
         if($text==='') throw new DomainException('Belgede okunabilir metin bulunamadı.');
-        if(mb_strlen($text)>self::MAX_TEXT) throw new DomainException('Çıkarılan metin 50.000 karakteri aşıyor. Belgeyi bölerek yükleyin.');
+        if(mb_strlen($text)>self::MAX_TEXT) throw new DomainException('Çıkarılan metin 100.000 karakteri aşıyor. Belgeyi bölerek yükleyin.');
         return ['title'=>mb_substr(pathinfo(basename($name),PATHINFO_FILENAME),0,150),'content'=>$text,'characters'=>mb_strlen($text),'warnings'=>$warnings];
     }
 }

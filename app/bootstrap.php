@@ -87,3 +87,5 @@ require_once __DIR__.'/Contact.php';
 
 require_once __DIR__.'/Versions.php';
 require_once __DIR__.'/DocumentImport.php';
+require_once __DIR__.'/UrlImport.php';
+require_once __DIR__.'/ResearchDataset.php';

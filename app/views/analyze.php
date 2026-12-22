@@ -21,8 +21,9 @@ $samples=require __DIR__.'/../samples.php';
 <div>
 <div class="editor" id="dropzone">
 <div class="editor-toolbar"><label for="doc-content">Aydınlatma metni</label><div class="editor-tools"><button class="tool-button" id="open-import-settings" type="button" aria-haspopup="dialog" aria-controls="import-settings"><?= icon('sliders') ?> <span>Yükleme ayarları</span></button><button class="upload-link" id="choose-document" type="button"><?= icon('upload') ?> Belge yükle</button><input hidden type="file" id="text-file" accept=".txt,.docx,.pdf,.png,.jpg,.jpeg,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg"></div></div>
-<textarea name="content" id="doc-content" aria-describedby="import-help char-count" rows="11" required minlength="100" maxlength="50000" placeholder="Metninizi buraya yapıştırın veya bir dosyayı bu alana sürükleyin…"><?= e($old['content']??'') ?></textarea>
-<div class="editor-status"><span id="import-help">PDF, Word, TXT veya görsel · en fazla 5 MB</span><span id="char-count" aria-live="polite">0 / 50.000</span></div>
+<div class="url-import-bar"><input type="url" id="url-import-input" placeholder="Web sitesi veya KVKK sayfası adresi (ör. https://ornek.com)" maxlength="2048" aria-label="Web sitesi adresi"><button class="upload-link" id="fetch-url-button" type="button"><?= icon('search') ?> Adresten çek</button></div>
+<textarea name="content" id="doc-content" aria-describedby="import-help char-count" rows="11" required minlength="100" maxlength="100000" placeholder="Metninizi buraya yapıştırın veya bir dosyayı bu alana sürükleyin…"><?= e($old['content']??'') ?></textarea>
+<div class="editor-status"><span id="import-help">PDF, Word, TXT, görsel (en fazla 5 MB) veya web adresi</span><span id="char-count" aria-live="polite">0 / 100.000</span></div>
 <div class="editor-meter" aria-hidden="true"><div id="char-meter"></div></div>
 </div>
 <p class="form-help import-summary" id="import-summary" hidden></p>
@@ -40,7 +41,7 @@ $samples=require __DIR__.'/../samples.php';
 <dialog id="import-preview" aria-labelledby="import-preview-title" aria-describedby="import-preview-description">
 <div class="import-preview-layout">
 <header class="import-preview-header"><h2 id="import-preview-title">Çıkarılan metni kontrol edin</h2><p id="import-preview-description">Metni aşağıda inceleyebilir, gerekli düzeltmeleri yaptıktan sonra analiz alanına aktarabilirsiniz.</p><p id="import-preview-note" class="form-help"></p></header>
-<div class="import-preview-body"><label for="import-preview-text">Belgeden çıkarılan metin</label><textarea id="import-preview-text" rows="12" maxlength="50000" spellcheck="false"></textarea></div>
+<div class="import-preview-body"><label for="import-preview-text">Belgeden çıkarılan metin</label><textarea id="import-preview-text" rows="12" maxlength="100000" spellcheck="false"></textarea></div>
 <footer class="import-preview-footer"><p id="import-replace-note" class="form-help" hidden>Aktardığınızda analiz alanındaki mevcut metin değiştirilecek.</p><div class="actions"><button class="button secondary" id="discard-import" type="button">Vazgeç</button><button class="button" id="apply-import" type="button">Metne aktar</button></div></footer>
 </div></dialog>
 

@@ -110,9 +110,9 @@ function icon(string $name): string {
 }
 
 function validateAnalysisInput(array $input): array {
-    $title=trim(inputString($input,'title'));$text=trim(inputString($input,'content'));$sector=inputString($input,'sector','Diğer');
+    $title=trim(inputString($input,'title'));$text=trim(str_replace(["\r\n","\r"],"\n",inputString($input,'content')));$sector=inputString($input,'sector','Diğer');
     if(mb_strlen($title)<3 || mb_strlen($title)>150) throw new DomainException('Belge adı 3–150 karakter olmalıdır.');
-    if(mb_strlen($text)<100 || mb_strlen($text)>50000) throw new DomainException('Analiz metni 100–50.000 karakter olmalıdır.');
+    if(mb_strlen($text)<100 || mb_strlen($text)>100000) throw new DomainException('Analiz metni 100–100.000 karakter olmalıdır.');
     $parent=is_int($input['parent_id']??null)?(string)$input['parent_id']:trim(inputString($input,'parent_id','0'));
     if(!preg_match('/^\d{1,10}$/D',$parent)) throw new DomainException('Geçerli bir önceki sürüm seçin.');
     $parent=(int)$parent;

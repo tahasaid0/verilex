@@ -8,8 +8,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const update = () => {
     if (!text || !count) return;
     const length = text.value.length;
-    count.textContent = `${length.toLocaleString('tr-TR')} / 50.000`;
-    if (meter) { meter.style.width = Math.min(100, length / 500) + '%'; meter.className = length > 50000 ? 'over' : (length >= 100 ? 'ok' : ''); }
+    count.textContent = `${length.toLocaleString('tr-TR')} / 100.000`;
+    if (meter) { meter.style.width = Math.min(100, length / 1000) + '%'; meter.className = length > 100000 ? 'over' : (length >= 100 ? 'ok' : ''); }
     if (stats) { const words = (text.value.trim().match(/\S+/g) || []).length; stats.textContent = words ? `${words.toLocaleString('tr-TR')} kelime · ~${Math.max(1, Math.round(words / 200))} dk okuma` : ''; }
   };
   text?.addEventListener('input', update); update();

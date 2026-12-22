@@ -2,6 +2,8 @@ const form=document.querySelector('.analysis-form');
 if(form) {
   const fileInput=document.getElementById('text-file');
   const choose=document.getElementById('choose-document');
+  const urlInput=document.getElementById('url-import-input');
+  const fetchUrlButton=document.getElementById('fetch-url-button');
   const feedback=document.getElementById('file-feedback');
   const cancel=document.getElementById('cancel-import');
   const preview=document.getElementById('import-preview');
@@ -12,7 +14,7 @@ if(form) {
   function step(name){progress.hidden=false;progress.querySelectorAll('li').forEach(item=>{if(item.dataset.importStep===name)item.setAttribute('aria-current','step');else item.removeAttribute('aria-current');});}
   const assets=path=>new URL(path,import.meta.url).href;
   function setBusy(busy) {
-    choose.disabled=busy;cancel.hidden=!busy;form.setAttribute('aria-busy',String(busy));
+    choose.disabled=busy;if(fetchUrlButton)fetchUrlButton.disabled=busy;if(urlInput)urlInput.disabled=busy;cancel.hidden=!busy;form.setAttribute('aria-busy',String(busy));
     form.querySelector('button[data-loading]').disabled=busy;
   }
   const cancellation=()=>new Error('İşlem iptal edildi. Metniniz değiştirilmedi.');
@@ -69,7 +71,7 @@ if(form) {
       }
       if(text.trim().length<10) current.warnings.push(`Sayfa ${number} boş veya okunamadı. Bu sayfayı özgün belgeden kontrol edin.`);
       texts.push(text.trim());page.cleanup();
-      if([...texts.join('\n\n')].length>50000) throw new Error('Çıkarılan metin 50.000 karakteri aşıyor. Daha küçük bir sayfa aralığı seçin.');
+      if([...texts.join('\n\n')].length>100000) throw new Error('Çıkarılan metin 100.000 karakteri aşıyor. Daha küçük bir sayfa aralığı seçin.');
     }
     current.warnings.push(`PDF: ${pdf.numPages} sayfa; ${start}-${end} aralığı alındı.`);
     if(usedOcr) current.warnings.push('OCR ile çıkarılan metni analizden önce kontrol edin. Okuma sırası ve karakterler belgeden farklı olabilir.');
@@ -77,6 +79,34 @@ if(form) {
   }
   choose.addEventListener('click',()=>fileInput.click());
   cancel.addEventListener('click',()=>{if(job){say('İşlem iptal ediliyor…');void stop(job);}});
+  if(urlInput && fetchUrlButton) {
+    urlInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();fetchUrlButton.click();}});
+    fetchUrlButton.addEventListener('click',async()=>{
+      const rawUrl=urlInput.value.trim();
+      if(!rawUrl){say('Önce bir web adresi (URL) girin.',true);urlInput.focus();return;}
+      const current={cancelled:false,warnings:[],label:'Web adresi',task:null,worker:null};job=current;step('reading');setBusy(true);say('Web sayfasından metin çekiliyor…');
+      current.cancelPromise=new Promise((_,reject)=>{current.rejectCancel=reject;});
+      const timeout=setTimeout(()=>{current.timedOut=true;void stop(current);},25000);
+      try {
+        const result=await Promise.race([current.cancelPromise,(async()=>{
+          current.abort=new AbortController();const body=new FormData();body.append('url',rawUrl);
+          const res=await fetch('import.php',{method:'POST',body,headers:{'X-CSRF-Token':form.querySelector('[name=csrf]').value},signal:current.abort.signal});
+          let data;try{data=await res.json();}catch{throw new Error('Web sayfası yanıtı alınamadı. Sayfayı yenileyip tekrar deneyin.');}
+          if(!res.ok) throw new Error(data.error||'Web sayfasından metin çekilemedi.');
+          return data;
+        })()]);
+        check(current);if(!result.content.trim()) throw new Error('Sayfadan okunabilir metin bulunamadı.');
+        step('preview');pending=result;previewText.value=result.content.trim();
+        document.getElementById('import-preview-note').textContent=[...new Set(result.warnings||[])].join(' ');
+        document.getElementById('import-replace-note').hidden=!document.getElementById('doc-content').value.trim();
+        returnFocus='fetch-url-button';preview.showModal();previewText.focus();previewText.setSelectionRange(0,0);previewText.scrollTop=0;say('Web sayfası metni hazır. Önizlemeyi kontrol edip metin alanına aktarın.');
+      } catch(error) {
+        progress.hidden=true;say(current.timedOut?'Web sayfasına erişim zaman aşımına uğradı.':current.cancelled?cancellation().message:(error.message||'Web sayfasından metin çekilemedi.'),!current.cancelled);
+      } finally {
+        clearTimeout(timeout);current.rejectCancel=null;await stop(current);current.abort?.abort();job=null;setBusy(false);
+      }
+    });
+  }
   fileInput.addEventListener('change',async()=>{
     const file=fileInput.files[0];if(!file) return;
     if(file.size>5242880){say('En fazla 5 MB boyutunda bir belge seçin.',true);fileInput.value='';return;}
@@ -99,7 +129,7 @@ if(form) {
       return result;
       })()]);
       check(current);if(!result.content.trim()) throw new Error('Belgede okunabilir metin bulunamadı.');
-      if([...result.content].length>50000) throw new Error('Çıkarılan metin 50.000 karakteri aşıyor.');
+      if([...result.content].length>100000) throw new Error('Çıkarılan metin 100.000 karakteri aşıyor.');
       step('preview');pending=result;previewText.value=result.content.trim();
       document.getElementById('import-preview-note').textContent=[...new Set(result.warnings||[])].join(' ');
       document.getElementById('import-replace-note').hidden=!document.getElementById('doc-content').value.trim();
@@ -112,7 +142,7 @@ if(form) {
     }
   });
   document.getElementById('apply-import').addEventListener('click',()=>{
-    const content=previewText.value.trim();if([...content].length>50000){document.getElementById('import-preview-note').textContent='Metin 50.000 karakteri aşmamalıdır.';return;}
+    const content=previewText.value.trim();if([...content].length>100000){document.getElementById('import-preview-note').textContent='Metin 100.000 karakteri aşmamalıdır.';return;}
     if(!content){document.getElementById('import-preview-note').textContent='Aktarılacak metin boş olamaz.';return;}
     const target=document.getElementById('doc-content');target.value=content;
     if(!document.getElementById('doc-title').value.trim()) document.getElementById('doc-title').value=pending.title.slice(0,150);

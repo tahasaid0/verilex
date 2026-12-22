@@ -32,6 +32,7 @@
 <a class="nav-item <?= $page==='users'?'active':'' ?>" href="<?= url('users') ?>" <?= $page==='users'?'aria-current="page"':'' ?>><?= icon('users') ?><span>Kullanıcı yetkileri</span></a>
 <a class="nav-item <?= $page==='logs'?'active':'' ?>" href="<?= url('logs') ?>" <?= $page==='logs'?'aria-current="page"':'' ?>><?= icon('list') ?><span>İşlem günlüğü</span></a>
 <a class="nav-item <?= $page==='messages'?'active':'' ?>" href="<?= url('messages') ?>" <?= $page==='messages'?'aria-current="page"':'' ?>><?= icon('mail') ?><span>İletişim mesajları</span></a>
+<a class="nav-item <?= $page==='research'?'active':'' ?>" href="<?= url('research') ?>" <?= $page==='research'?'aria-current="page"':'' ?>><?= icon('chart') ?><span>Araştırma ve veri seti</span></a>
 <?php endif ?>
 <?php if($u): ?><p class="nav-label">Hesap</p><a class="nav-item <?= $page==='account'?'active':'' ?>" href="<?= url('account') ?>" <?= $page==='account'?'aria-current="page"':'' ?>><?= icon('user') ?><span>Hesap ayarları</span></a><?php endif ?>
 <a class="nav-item <?= $page==='privacy'?'active':'' ?>" href="<?= url('privacy') ?>" <?= $page==='privacy'?'aria-current="page"':'' ?>><?= icon('lock') ?><span>Veri kullanımı</span></a>
@@ -50,7 +51,7 @@
 <?php if($error): ?><div role="alert" class="alert error"><?= icon('alert') ?><span><?= e($error) ?></span></div><?php endif ?>
 <?php if(isset($_SESSION['flash'])): ?><div role="status" class="alert success"><?= icon('check') ?><span><?= e($_SESSION['flash']) ?></span></div><?php unset($_SESSION['flash']);endif ?>
 <?php
-if(in_array($page,['analyze','history','report','review','privacy','account','users','logs','about','messages'],true)) require __DIR__.'/views/'.$page.'.php';
+if(in_array($page,['analyze','history','report','review','privacy','account','users','logs','about','messages','research'],true)) require __DIR__.'/views/'.$page.'.php';
 else echo '<section class="empty"><h1>'.e($title).'</h1><p>Çalışma alanından devam edebilirsiniz.</p><a class="button" href="'.url('analyze').'">Genel bakışa dön</a></section>';
 ?>
 <footer class="footer"><span>© <?= date('Y') ?> VeriLex · Aydınlatma metni analizi</span><span>Otomatik sonuçlar hukuki görüş veya uyumluluk belgesi değildir. <a href="<?= url('privacy') ?>">Veri kullanımı</a> · <a href="<?= url('about') ?>">Hakkımızda ve iletişim</a></span></footer>
