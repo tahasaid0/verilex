@@ -11,6 +11,8 @@
 <script src="assets/app.js?v=<?= filemtime(PUBLIC_ROOT . '/assets/app.js') ?>" defer></script>
 <?php if($page==='analyze'): ?><script type="module" src="assets/document-import.mjs?v=<?= filemtime(PUBLIC_ROOT.'/assets/document-import.mjs') ?>"></script><?php endif ?>
 <?php if($page==='report'): ?><script type="module" src="assets/report-pdf.mjs?v=<?= max(filemtime(PUBLIC_ROOT.'/assets/report-pdf.mjs'),filemtime(PUBLIC_ROOT.'/assets/pdf-renderer.mjs')) ?>"></script><?php endif ?>
+<?php if(in_array($page,['analyze','report'],true)): ?><script type="module" src="assets/experience.mjs?v=<?= filemtime(PUBLIC_ROOT.'/assets/experience.mjs') ?>"></script><?php endif ?>
+<?php if(in_array($page,['generator','academy'],true)): ?><script type="module" src="assets/tools.mjs?v=<?= filemtime(PUBLIC_ROOT.'/assets/tools.mjs') ?>"></script><?php endif ?>
 <?php if(!production() && getenv('A11Y_TEST')==='1'): ?><script src="assets/vendor/audit/axe.min.js" defer></script><script src="assets/a11y-audit.js" defer></script><?php endif ?>
 </head>
 <body class="<?= $page==='auth'?'auth-body '.(($_GET['mode']??'')==='register'?'auth-register':''):'page-'.e($page) ?>">
@@ -27,6 +29,10 @@
 <a class="nav-item <?= $page==='analyze'?'active':'' ?>" href="<?= url('analyze') ?>" <?= $page==='analyze'?'aria-current="page"':'' ?>><?= icon('grid') ?><span><?= $u?'Genel bakış':'Metin analizi' ?></span></a>
 <a class="nav-item <?= $page==='history'||$page==='report'?'active':'' ?>" href="<?= url('history') ?>" <?= in_array($page,['history','report'],true)?'aria-current="page"':'' ?>><?= icon('history') ?><span>Analiz geçmişi</span></a>
 <?php if(expert($u)): ?><a class="nav-item <?= $page==='review'?'active':'' ?>" href="<?= url('review') ?>" <?= $page==='review'?'aria-current="page"':'' ?>><?= icon('seal') ?><span>Uzman incelemesi</span></a><?php endif ?>
+<p class="nav-label">Araçlar</p>
+<a class="nav-item <?= $page==='generator'?'active':'' ?>" href="<?= url('generator') ?>" <?= $page==='generator'?'aria-current="page"':'' ?>><?= icon('pen') ?><span>Metin Oluşturucu</span></a>
+<a class="nav-item <?= $page==='watch'?'active':'' ?>" href="<?= url('watch') ?>" <?= $page==='watch'?'aria-current="page"':'' ?>><?= icon('eye') ?><span>Site Nöbetçisi</span><?php if($u && watchReady() && ($unseen=watchUnseen($u))): ?><span class="nav-count"><?= $unseen ?><span class="visually-hidden"> yeni uyarı</span></span><?php endif ?></a>
+<a class="nav-item <?= $page==='academy'?'active':'' ?>" href="<?= url('academy') ?>" <?= $page==='academy'?'aria-current="page"':'' ?>><?= icon('book') ?><span>KVKK Akademi</span></a>
 <?php if($u && $u['role']==='admin'): ?>
 <p class="nav-label">Yönetim</p>
 <a class="nav-item <?= $page==='users'?'active':'' ?>" href="<?= url('users') ?>" <?= $page==='users'?'aria-current="page"':'' ?>><?= icon('users') ?><span>Kullanıcı yetkileri</span></a>
@@ -51,7 +57,7 @@
 <?php if($error): ?><div role="alert" class="alert error"><?= icon('alert') ?><span><?= e($error) ?></span></div><?php endif ?>
 <?php if(isset($_SESSION['flash'])): ?><div role="status" class="alert success"><?= icon('check') ?><span><?= e($_SESSION['flash']) ?></span></div><?php unset($_SESSION['flash']);endif ?>
 <?php
-if(in_array($page,['analyze','history','report','review','privacy','account','users','logs','about','messages','research'],true)) require __DIR__.'/views/'.$page.'.php';
+if(in_array($page,['analyze','history','report','review','privacy','account','users','logs','about','messages','research','generator','watch','academy'],true)) require __DIR__.'/views/'.$page.'.php';
 else echo '<section class="empty"><h1>'.e($title).'</h1><p>Çalışma alanından devam edebilirsiniz.</p><a class="button" href="'.url('analyze').'">Genel bakışa dön</a></section>';
 ?>
 <footer class="footer"><span>© <?= date('Y') ?> VeriLex · Aydınlatma metni analizi</span><span>Otomatik sonuçlar hukuki görüş veya uyumluluk belgesi değildir. <a href="<?= url('privacy') ?>">Veri kullanımı</a> · <a href="<?= url('about') ?>">Hakkımızda ve iletişim</a></span></footer>

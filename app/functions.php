@@ -98,6 +98,8 @@ function icon(string $name): string {
         'moon'=>'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/>',
         'x'=>'<path d="M6 6l12 12M18 6 6 18"/>',
         'minus'=>'<path d="M6 12h12"/>',
+        'share'=>'<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 10.7 7.2-4.3M8.4 13.3l7.2 4.3"/>',
+        'pen'=>'<path d="M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3"/>',
         'print'=>'<path d="M7 9V3h10v6M7 18H4v-8h16v8h-3M7 14h10v7H7Z"/>',
         'sliders'=>'<path d="M4 7h10m4 0h2M4 17h4m4 0h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
         'mail'=>'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 7 9-7"/>',
@@ -232,4 +234,20 @@ function paragraphDiff(string $before,string $after): array {
     $old=$split($before);$new=$split($after);
     $subtract=function($left,$right) { $counts=array_count_values($right);$out=[];foreach($left as $line) {if(($counts[$line]??0)>0) $counts[$line]--;else $out[]=$line;}return $out; };
     return ['removed'=>$subtract($old,$new),'added'=>$subtract($new,$old)];
+}
+/** Yan yana görünüm: her metni cümle parçalarına böler ve karşı metinde bulunmayanları işaretler. */
+function sentenceDiff(string $before,string $after): array {
+    // Ayraçlar korunur; parçalar birleştirildiğinde özgün metin aynen elde edilir.
+    $split=fn(string $s): array=>preg_split('/((?<=[.!?;])\s+|\R+)/u',$s,-1,PREG_SPLIT_DELIM_CAPTURE) ?: [$s];
+    $old=$split($before);$new=$split($after);
+    $mark=function(array $pieces,array $other): array {
+        $counts=array_count_values(array_map('trim',$other));$out=[];
+        foreach($pieces as $piece) {
+            $key=trim($piece);$changed=false;
+            if($key!=='') { if(($counts[$key]??0)>0) $counts[$key]--;else $changed=true; }
+            $out[]=['text'=>$piece,'changed'=>$changed];
+        }
+        return $out;
+    };
+    return ['before'=>$mark($old,$new),'after'=>$mark($new,$old)];
 }

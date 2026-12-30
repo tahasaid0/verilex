@@ -89,3 +89,5 @@ require_once __DIR__.'/Versions.php';
 require_once __DIR__.'/DocumentImport.php';
 require_once __DIR__.'/UrlImport.php';
 require_once __DIR__.'/ResearchDataset.php';
+require_once __DIR__.'/TextBuilder.php';
+require_once __DIR__.'/SiteWatch.php';

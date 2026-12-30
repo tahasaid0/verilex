@@ -5,8 +5,8 @@ $bootstrap = is_file(__DIR__.'/app/bootstrap.php') ? __DIR__.'/app/bootstrap.php
 require $bootstrap;
 if(!schemaReady()) { http_response_code(503);header('Retry-After: 300');exit('<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bakım · VeriLex</title><h1>Kısa bir bakım yapılıyor.</h1><p>Lütfen daha sonra tekrar deneyin.</p><p>Site yöneticisi: <a href="upgrade.php">veritabanı güncellemesi</a></p></html>'); }
 $page=(string)($_GET['page']??'analyze');
-if(!in_array($page,['auth','analyze','report','history','review','privacy','account','users','logs','about','messages','research'],true)) { http_response_code(404);$page='missing'; }
-$u=user();$error=null;$old=$_POST;
+if(!in_array($page,['auth','analyze','report','history','review','privacy','account','users','logs','about','messages','research','generator','watch','academy'],true)) { http_response_code(404);$page='missing'; }
+$u=user();$error=null;$old=$_POST;$generated=null;
 if($_SERVER['REQUEST_METHOD']==='POST') {
  try {
     verifyCsrf(inputString($_POST,'csrf'));
@@ -65,8 +65,19 @@ if($_SERVER['REQUEST_METHOD']==='POST') {
         if(guestUsed()) { $_SESSION['pending_analysis']=$input;go('auth',['reason'=>'quota']); }
         createGuestAnalysis($input);go('report',['guest'=>1]);
     }
-    if(!$u) go('auth');
-    require ROOT.'/app/account-actions.php';
+    if($action==='generate') { rateLimit('generate-network',600,600);rateLimit('generate',60,600);$generated=TextBuilder::build($_POST); }
+    if(!$u && $action!=='generate') go('auth');
+    if(in_array($action,['watch_add','watch_check','watch_remove'],true)) {
+        if(!watchReady()) throw new DomainException('Site Nöbetçisi henüz kurulmadı.');
+        $site=(int)inputString($_POST,'id','0');
+        if($action==='watch_remove') { removeWatchedSite($u,$site);flash('Site izleme listesinden kaldırıldı.');go('watch'); }
+        rateLimit('watch',15,600);
+        if($action==='watch_add') { $site=addWatchedSite($u,$_POST);flash('Site izlemeye alındı. Şu anki metin karşılaştırma için kaydedildi.');go('watch',['id'=>$site]); }
+        $result=checkWatchedSite(findWatchedSite($site,$u),null,true);
+        flash(['same'=>'Kontrol edildi: metin değişmemiş.','changed'=>'Metin değişmiş. Farkları aşağıda görebilirsiniz.','error'=>'Sayfaya ulaşılamadı. Son kayıtlı metin korunuyor.','recovered'=>'Sayfa yeniden açılıyor, metin değişmemiş.','busy'=>'Bu site şu anda zaten kontrol ediliyor.'][$result]);
+        go('watch',['id'=>$site]);
+    }
+    if($action!=='generate') require ROOT.'/app/account-actions.php';
     if($action==='request_review' || $action==='revoke_review') { requestReview($u,(int)($_POST['id']??0),$action==='request_review');flash($action==='request_review'?'Uzman inceleme talebiniz oluşturuldu.':'Uzman erişimi kaldırıldı. Mevcut değerlendirmeler raporunuzda korunur.');go('report',['id'=>(int)$_POST['id']]); }
     if($action==='claim_review') { claimReview($u,(int)($_POST['id']??0));go('review',['id'=>(int)$_POST['id']]); }
     if($action==='complete_review') { completeReview($u,(int)($_POST['id']??0));flash('İnceleme tamamlandı.');go('review'); }
@@ -124,8 +135,8 @@ if($_SERVER['REQUEST_METHOD']==='POST') {
  } catch(DomainException $ex) { $error=$ex->getMessage(); }
 }
 $u=user();
-if(!$u && !in_array($page,['auth','analyze','report','privacy','about','missing'],true)) go('auth');
-$guestUsed=(!$u && !in_array($page,['privacy','about'],true)) ? guestUsed() : false;
+if(!$u && !in_array($page,['auth','analyze','report','privacy','about','missing','generator','academy'],true)) go('auth');
+$guestUsed=(!$u && !in_array($page,['privacy','about','academy'],true)) ? guestUsed() : false;
 if($u && $page==='analyze' && !$_POST && isset($_SESSION['pending_analysis'])) { $old=$_SESSION['pending_analysis'];unset($_SESSION['pending_analysis']); }
 if($u && $page==='auth' && !in_array($_GET['mode']??'',['reset','verify'],true)) go('analyze');
 if(in_array($page,['users','logs','messages','research'],true) && (!$u || $u['role']!=='admin')) {http_response_code(403);$page='forbidden';}
@@ -136,10 +147,10 @@ if($page==='analyze' && !empty($_GET['revise'])) {
     if(!$revision || (int)$revision['user_id']!==(int)$u['id']) { http_response_code(404);$page='missing';$revision=null; }
     elseif(!$_POST) $old=['title'=>$revision['title'],'sector'=>$revision['sector'],'content'=>$revision['content'],'parent_id'=>$revision['id']];
 }
-$titles=['about'=>'Hakkımızda ve iletişim','messages'=>'İletişim mesajları','users'=>'Kullanıcı yetkileri','logs'=>'İşlem günlüğü','research'=>'Araştırma ve veri seti','account'=>'Hesap ayarları','privacy'=>'Veri kullanımı','auth'=>'Giriş yap','analyze'=>'Genel bakış','report'=>'Analiz raporu','history'=>'Analiz geçmişi','review'=>'Uzman çalışma alanı','missing'=>'Sayfa bulunamadı','forbidden'=>'Erişim yetkisi gerekli'];
-$descriptions=['about'=>'VeriLex ne yapar ve bize nasıl ulaşırsınız.','privacy'=>'Metin, hesap ve oturum verilerinin nasıl kullanıldığını öğrenin.','auth'=>'Türkçe aydınlatma metinlerini incelemek için güvenli çalışma alanınıza giriş yapın.','analyze'=>'Yeni aydınlatma metni analizi başlatın ve son çalışmalarınızı takip edin.','report'=>'Kriter bazlı bulguları, metin kanıtlarını ve uzman değerlendirmelerini inceleyin.','history'=>'Kaydedilmiş analizlerinizi arayın, filtreleyin ve karşılaştırın.','review'=>'Analiz bulgularını gerekçeli uzman etiketleriyle değerlendirin.','research'=>'Değerlendiriciler arası Cohen\'s Kappa uyumunu ve anonim veri seti dışa aktarımını yönetin.'];
+$titles=['generator'=>'Metin Oluşturucu','watch'=>'Site Nöbetçisi','academy'=>'KVKK Akademi','about'=>'Hakkımızda ve iletişim','messages'=>'İletişim mesajları','users'=>'Kullanıcı yetkileri','logs'=>'İşlem günlüğü','research'=>'Araştırma ve veri seti','account'=>'Hesap ayarları','privacy'=>'Veri kullanımı','auth'=>'Giriş yap','analyze'=>'Genel bakış','report'=>'Analiz raporu','history'=>'Analiz geçmişi','review'=>'Uzman çalışma alanı','missing'=>'Sayfa bulunamadı','forbidden'=>'Erişim yetkisi gerekli'];
+$descriptions=['generator'=>'Birkaç soruyu yanıtlayın, aydınlatma metni taslağınızı hazırlayın ve kapsam skorunu görün.','watch'=>'İzlediğiniz aydınlatma sayfalarındaki metin değişikliklerini görün.','academy'=>'KVKK’nın temellerini kısa derslerle öğrenin ve bilginizi test edin.','about'=>'VeriLex ne yapar ve bize nasıl ulaşırsınız.','privacy'=>'Metin, hesap ve oturum verilerinin nasıl kullanıldığını öğrenin.','auth'=>'Türkçe aydınlatma metinlerini incelemek için güvenli çalışma alanınıza giriş yapın.','analyze'=>'Yeni aydınlatma metni analizi başlatın ve son çalışmalarınızı takip edin.','report'=>'Kriter bazlı bulguları, metin kanıtlarını ve uzman değerlendirmelerini inceleyin.','history'=>'Kaydedilmiş analizlerinizi arayın, filtreleyin ve karşılaştırın.','review'=>'Analiz bulgularını gerekçeli uzman etiketleriyle değerlendirin.','research'=>'Değerlendiriciler arası Cohen\'s Kappa uyumunu ve anonim veri seti dışa aktarımını yönetin.'];
 $titles['analyze']=$u?'Genel bakış':'Metin analizi';
-if(in_array($page,['auth','report','history','review','account','users','logs','messages','research','forbidden','missing'],true)) header('X-Robots-Tag: noindex, nofollow');
+if(in_array($page,['auth','report','history','review','account','users','logs','messages','research','watch','forbidden','missing'],true)) header('X-Robots-Tag: noindex, nofollow');
 $title=$titles[$page]??'VeriLex';
 if($page==='auth' && in_array($_GET['mode']??'',['reset','verify'],true)) header('Referrer-Policy: no-referrer');
 require ROOT.'/app/layout.php';

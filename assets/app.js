@@ -251,7 +251,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
  });
  document.getElementById('clear-source-evidence').addEventListener('click',()=>{
-  source.textContent=original;tools.hidden=true;returnButton?.focus();
+  source.textContent=original;tools.hidden=true;source.dispatchEvent(new Event('evidence-cleared'));returnButton?.focus();
  });
 })();
 

@@ -37,6 +37,7 @@ jobs:
           php tests/import.php
           php tests/versions.php
           php tests/migrations.php
+          php tests/tools.php
           php tests/expert_evaluation.php
           php bin/evaluate.php tests/fixtures/benchmark-synthetic.json "$RUNNER_TEMP/benchmark.json"
       - name: HTTP flows with a disposable SQLite database

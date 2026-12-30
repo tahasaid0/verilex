@@ -16,7 +16,7 @@ $samples=require __DIR__.'/../samples.php';
 <div class="analysis-grid"><section class="panel editor-panel" id="new-analysis">
 <h2 class="editor-title">Yeni metin analizi</h2>
 <?php if($revision): ?><div class="revision-note" role="status">Bu metin mevcut belgenizin yeni bir sürümü olarak kaydedilecek. Önceki rapor korunur. <a href="<?= url('report',['id'=>$revision['id']]) ?>">Önceki sürümü aç</a></div><?php endif ?>
-<form method="post" class="analysis-form stack" data-draft-guard><?= csrf() ?><input type="hidden" name="action" value="analyze"><input type="hidden" name="parent_id" value="<?= (int)($old['parent_id']??0) ?>">
+<form method="post" class="analysis-form stack" data-draft-guard<?= $u||!$guestUsed?' data-scan':'' ?>><?= csrf() ?><input type="hidden" name="action" value="analyze"><input type="hidden" name="parent_id" value="<?= (int)($old['parent_id']??0) ?>">
 <div class="form-row"><label>Belge adı<input name="title" id="doc-title" required minlength="3" maxlength="150" placeholder="Örn. Web sitesi aydınlatma metni" value="<?= e($old['title']??'') ?>"></label><label>Sektör<select name="sector" id="doc-sector"><?php foreach(sectors() as $s): ?><option <?= ($old['sector']??'E-ticaret')===$s?'selected':'' ?>><?= e($s) ?></option><?php endforeach ?></select></label></div>
 <div>
 <div class="editor" id="dropzone">
@@ -28,7 +28,7 @@ $samples=require __DIR__.'/../samples.php';
 </div>
 <p class="form-help import-summary" id="import-summary" hidden></p>
 <ol class="import-progress" aria-label="Belge yükleme adımları" hidden><li data-import-step="reading">Belge okunuyor</li><li data-import-step="preview">Metni kontrol edin</li><li data-import-step="ready">Analize hazır</li></ol><p id="file-feedback" class="form-help" role="status" aria-live="polite" aria-atomic="true"></p><button type="button" class="button secondary small" id="cancel-import" hidden>Belge okumayı iptal et</button></div>
-<p class="form-help" id="draft-feedback" role="status"></p><div class="samples"><span>Bir örnekle deneyin</span><?php foreach($samples as $i=>$sample): ?><button class="sample-button" type="button" data-sample="<?= $i ?>"><?= ['E-ticaret','Eksik metin','Eğitim'][$i] ?></button><template id="sample-<?= $i ?>" data-title="<?= e($sample['title']) ?>" data-sector="<?= e($sample['sector']) ?>"><?= e($sample['content']) ?></template><?php endforeach ?></div>
+<p class="form-help" id="draft-feedback" role="status"></p><div class="samples"><span>Bir örnekle deneyin</span><?php foreach($samples as $i=>$sample): ?><button class="sample-button" type="button" data-sample="<?= $i ?>"><?= ['E-ticaret','Eksik metin','Eğitim'][$i] ?></button><template id="sample-<?= $i ?>" data-title="<?= e($sample['title']) ?>" data-sector="<?= e($sample['sector']) ?>"><?= e($sample['content']) ?></template><?php endforeach ?><a class="text-link" href="<?= url('generator') ?>">Metniniz yok mu? Oluşturun</a></div>
 <div class="form-bottom"><p><?= icon('lock') ?> <?= $u?'Metin yalnızca hesabınıza kaydedilir. Uzman incelemesini rapordan isteyebilirsiniz.':'Misafir raporu yalnızca oturumunuzda tutulur; uzmanlara açılmaz.' ?></p><button class="button" data-loading="Metin inceleniyor…"><?= !$u&&$guestUsed?'Giriş yaparak devam et':'Metni analiz et' ?> <?= icon('arrow') ?></button></div>
 </form></section>
 <aside class="analysis-aside">
@@ -37,6 +37,12 @@ $samples=require __DIR__.'/../samples.php';
 <?php if($u): ?><section class="panel recent-panel"><div class="panel-heading"><div><h2>Son analizler</h2><p>En son kaldığınız yerden devam edin.</p></div><a class="text-link" href="<?= url('history') ?>">Tümünü görüntüle <?= icon('arrow') ?></a></div><?php if(!$recent): ?><div class="empty compact"><?= icon('file') ?><h3>İlk bulgunuz burada başlayacak.</h3><p>Yukarıdan bir metin analiz ederek geçmişinizi oluşturmaya başlayın.</p></div><?php else: require __DIR__.'/table.php';endif ?></section>
 
 <?php endif ?>
+
+<dialog id="scan-dialog" class="scan-dialog" aria-labelledby="scan-title">
+<div class="scan-layout"><div class="scan-sheet" aria-hidden="true"><p id="scan-text"></p><span class="scan-beam"></span></div>
+<div class="scan-side"><h2 id="scan-title">Metniniz taranıyor</h2><p class="form-help" id="scan-state" role="status"></p>
+<ol class="scan-steps"><?php foreach(Analyzer::criteria() as $c): ?><li data-scan-step data-state="idle"><span class="scan-dot" aria-hidden="true"><?= icon('check') ?></span><?= e($c['title']) ?></li><?php endforeach ?></ol>
+<button class="button secondary small" type="button" id="scan-skip">Beklemeden geç</button></div></div></dialog>
 
 <dialog id="import-preview" aria-labelledby="import-preview-title" aria-describedby="import-preview-description">
 <div class="import-preview-layout">

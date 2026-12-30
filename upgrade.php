@@ -3,7 +3,7 @@ declare(strict_types=1);
 define('PUBLIC_ROOT',__DIR__);
 require (is_file(__DIR__.'/app/bootstrap.php')?__DIR__.'/app/bootstrap.php':__DIR__.'/../kvkk-private/app/bootstrap.php');
 header('X-Robots-Tag: noindex, nofollow');
-if(schemaReady()) { http_response_code(404);exit('Sayfa bulunamadı.'); }
+if(schemaReady() && watchReady()) { http_response_code(404);exit('Sayfa bulunamadı.'); }
 $error=null;$success=false;
 if($_SERVER['REQUEST_METHOD']==='POST') {
     try {

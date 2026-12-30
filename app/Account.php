@@ -129,5 +129,6 @@ function exportAccount(array $u): array {
         $a['review_history']=query('SELECT criterion,verdict,note,created_at FROM review_history WHERE analysis_id=? ORDER BY id',[$a['id']])->fetchAll();
         $a['reviews']=query('SELECT criterion,verdict,note,updated_at FROM reviews WHERE analysis_id=?',[$a['id']])->fetchAll();$reports[]=$a;
     }
-    return ['exported_at'=>date('c'),'account'=>array_intersect_key($u,array_flip(['id','name','email','role'])),'analyses'=>$reports];
+    return ['exported_at'=>date('c'),'account'=>array_intersect_key($u,array_flip(['id','name','email','role'])),'analyses'=>$reports,
+        'watched_sites'=>watchReady()?query('SELECT url,title,score,status,checked_at,created_at FROM watched_sites WHERE user_id=? ORDER BY id',[$u['id']])->fetchAll():[]];
 }

@@ -244,6 +244,9 @@ final class UrlImport
             if ($tooLarge) {
                 throw new DomainException('Sayfa boyutu 2 MB sınırını aşıyor.');
             }
+            if (!$ok && $errno === 60) { // CURLE_PEER_FAILED_VERIFICATION
+                throw new DomainException('Sitenin güvenlik sertifikası bu sunucuda doğrulanamadı. Metni kopyalayıp yapıştırabilirsiniz.');
+            }
             if (!$ok && $errno !== 0) {
                 throw new DomainException('Web sayfasına bağlanılamadı. Adresi ve bağlantınızı kontrol edin.');
             }

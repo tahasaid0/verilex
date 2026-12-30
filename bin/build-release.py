@@ -13,7 +13,7 @@ for file in sorted((ROOT/'assets').rglob('*')):
     if file.is_file() and '/audit/' not in str(file) and file.name!='a11y-audit.js':add(file,'public_html/'+str(file.relative_to(ROOT)))
 for file in sorted((ROOT/'app').rglob('*')):
     if file.is_file():add(file,'kvkk-private/'+str(file.relative_to(ROOT)))
-for name in ['maintenance.php','doctor.php','setup.php']:
+for name in ['maintenance.php','doctor.php','setup.php','watch-sites.php']:
     add(ROOT/'bin'/name,'kvkk-private/bin/'+name)
 add(ROOT/'.env.production.example','kvkk-private/.env.example')
 add(ROOT/'storage/.htaccess','kvkk-private/storage/.htaccess')

@@ -89,10 +89,17 @@ final class Analyzer
             $score += $criterion['weight'] * $ratio;
             if (!$evidence && $negatedEvidence) $evidence = array_map(fn($sentence)=>['text'=>$sentence,'hits'=>0],$negatedEvidence);
             $status = $ratio >= 1 ? 'found' : ($bestHits ? 'partial' : 'missing');
+            // Cümle bazlı güç: rapordaki renkli kalem her cümleyi kendi eşleşmesine göre işaretler.
+            $strength = [];
+            foreach (array_slice($evidence,0,4) as $item) {
+                $level = $item['hits'] >= $groupCount && $status === 'found' ? 'found' : ($item['hits'] ? 'partial' : 'missing');
+                $strength[$item['text']] ??= $level; // Kanıtlar güçlüden zayıfa sıralıdır.
+            }
             $results[$key] = [
                 'title'=>$criterion['title'],'basis'=>$criterion['basis'],'kind'=>$criterion['kind'],
                 'weight'=>$criterion['weight'],'status'=>$status,'matched_groups'=>$bestHits,'total_groups'=>$groupCount,
                 'evidence'=>array_values(array_unique(array_column(array_slice($evidence,0,4),'text'))),
+                'evidence_strength'=>array_values($strength),
                 'checks'=>$key==='rights'?self::rightsChecks(implode(' ',array_column($evidence,'text'))):[],
                 'issues'=>array_values(array_unique($issues)),'advice'=>$criterion['advice'],
             ];

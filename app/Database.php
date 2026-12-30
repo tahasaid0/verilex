@@ -112,5 +112,21 @@ final class Database
             $statement=$pdo->prepare('INSERT INTO schema_migrations(version,applied_at) VALUES(3,?)');$statement->execute([date('c')]);
         }
 
+        // Site watch tables are optional: SCHEMA_VERSION stays at 3 so older databases keep working.
+        if (!(int)$pdo->query('SELECT COUNT(*) FROM schema_migrations WHERE version=4')->fetchColumn()) {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS watched_sites (
+                id $id, user_id INTEGER NOT NULL, url VARCHAR(500) NOT NULL, url_hash VARCHAR(64) NOT NULL,
+                title VARCHAR(150) NOT NULL, content $long NOT NULL, content_hash VARCHAR(64) NOT NULL, score INTEGER NOT NULL,
+                status VARCHAR(20) NOT NULL, last_error VARCHAR(250) NOT NULL, next_check INTEGER NOT NULL,
+                checked_at VARCHAR(30) NOT NULL, created_at VARCHAR(30) NOT NULL,
+                UNIQUE(user_id,url_hash),
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)".$suffix);
+            $pdo->exec("CREATE TABLE IF NOT EXISTS watch_events (
+                id $id, site_id INTEGER NOT NULL, kind VARCHAR(20) NOT NULL, score INTEGER NULL, content $long NOT NULL,
+                detail VARCHAR(250) NOT NULL, seen INTEGER NOT NULL DEFAULT 0, created_at VARCHAR(30) NOT NULL,
+                FOREIGN KEY (site_id) REFERENCES watched_sites(id) ON DELETE CASCADE)".$suffix);
+            $statement=$pdo->prepare('INSERT INTO schema_migrations(version,applied_at) VALUES(4,?)');$statement->execute([date('c')]);
+        }
+
     }
 }
